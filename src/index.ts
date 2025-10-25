@@ -462,10 +462,18 @@ async function transferIssues() {
 
   // if a GitLab issue does not exist in GitHub repo, create it -- along with comments.
   for (let issue of issues) {
+    console.log(`\n=== Processing Issue #${issue.iid} - "${issue.title}" ===`);
+    console.log(`Issue web_url: ${issue.web_url}`);
+
     // try to find a GitHub issue that already exists for this GitLab issue
     let githubIssue = githubIssues.find(
       i => i.title.trim() === issue.title.trim() && i.body.includes(issue.web_url)
     );
+
+    console.log(`Checking for existing GitHub issue with title: "${issue.title.trim()}"`);
+    console.log(`Found GitHub issue:`, githubIssue ? `#${githubIssue.number} - ${githubIssue.title}` : 'None');
+    console.log(`Will create new issue: ${!githubIssue ? 'YES' : 'NO'}`);
+
     if (!githubIssue) {
       console.log(`\nMigrating issue #${issue.iid} ('${issue.title}')...`);
       try {
@@ -504,6 +512,8 @@ async function transferIssues() {
         console.log(`...ERROR while updating issue #${issue.iid}.`);
       }
     }
+
+    console.log(`=== END Processing Issue #${issue.iid} ===\n`);
   }
 
   // print statistics about issue migration:
@@ -560,11 +570,18 @@ async function transferMergeRequests() {
   // if a GitLab merge request does not exist in GitHub repo, create it -- along
   // with comments
   for (let mr of mergeRequests) {
+    console.log(`\n=== Processing MR !${mr.iid} - "${mr.title}" ===`);
+    console.log(`MR web_url: ${mr.web_url}`);
+
     // Try to find a GitHub pull request that already exists for this GitLab
     // merge request
     let githubRequest = githubPullRequests.find(
       i => i.title.trim() === mr.title.trim() && i.body.includes(mr.web_url)
     );
+
+    console.log(`Checking for existing GitHub PR with title: "${mr.title.trim()}"`);
+    console.log(`Found GitHub PR:`, githubRequest ? `#${githubRequest.number} - ${githubRequest.title}` : 'None');
+
     let githubIssue = githubIssues.find(
       // allow for issues titled "Original Issue Name - [merged|closed]"
       i => {
@@ -573,6 +590,11 @@ async function transferMergeRequests() {
         return regex.test(i.title.trim()) && i.body.includes(mr.web_url);
       }
     );
+
+    console.log(`Checking for existing GitHub issue with pattern: "${mr.title.trim()} - [merged|closed]"`);
+    console.log(`Found GitHub issue:`, githubIssue ? `#${githubIssue.number} - ${githubIssue.title}` : 'None');
+    console.log(`Will create new issue/PR: ${!githubRequest && !githubIssue ? 'YES' : 'NO'}`);
+
     if (!githubRequest && !githubIssue) {
       if (settings.skipMergeRequestStates.includes(mr.state)) {
         console.log(
@@ -610,6 +632,8 @@ async function transferMergeRequests() {
         );
       }
     }
+
+    console.log(`=== END Processing MR !${mr.iid} ===\n`);
   }
 }
 

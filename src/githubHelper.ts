@@ -176,12 +176,11 @@ export class GithubHelper {
 
     while (true) {
       await utils.sleep(this.delayInMs);
-      // get a paginated list of issues
+      // get a paginated list of issues - get ALL issues, not just those with 'gitlab merge request' label
       const issues = await this.githubApi.issues.listForRepo({
         owner: this.githubOwner,
         repo: this.githubRepo,
         state: 'all',
-        labels: 'gitlab merge request',
         per_page: perPage,
         page: page,
       });
@@ -199,6 +198,18 @@ export class GithubHelper {
       // query for the next page of issues next iteration
       page++;
     }
+
+    console.log(`Found ${allIssues.length} total existing GitHub issues`);
+    console.log(`Issues with 'gitlab merge request' label:`, allIssues.filter(i => i.labels.some(l => typeof l === 'object' && l.name === 'gitlab merge request')).length);
+    console.log(`Issues with 'gitlab issue' label:`, allIssues.filter(i => i.labels.some(l => typeof l === 'object' && l.name === 'gitlab issue')).length);
+
+    // Show all GitLab-related issues for debugging
+    const gitlabIssues = allIssues.filter(i =>
+      i.labels.some(l => typeof l === 'object' && (l.name === 'gitlab merge request' || l.name === 'gitlab issue'))
+    );
+    console.log(`GitLab-related issues (${gitlabIssues.length}):`, gitlabIssues.map(i => `#${i.number}: "${i.title}"`));
+
+    console.log(`All issue titles:`, allIssues.map(i => `#${i.number}: ${i.title}`));
 
     return allIssues;
   }
@@ -376,10 +387,23 @@ export class GithubHelper {
     props.milestone = this.convertMilestone(issue);
     props.labels = this.convertLabels(issue);
 
+    console.log(`Final issue props:`, {
+      owner: props.owner,
+      repo: props.repo,
+      title: props.title,
+      assignees: props.assignees,
+      milestone: props.milestone,
+      labels: props.labels
+    });
+
     await utils.sleep(this.delayInMs);
 
-    if (settings.dryRun) return Promise.resolve({ data: issue });
+    if (settings.dryRun) {
+      console.log(`Dry run mode, not creating issue`);
+      return Promise.resolve({ data: issue });
+    }
 
+    console.log(`Creating GitHub issue...`);
     return this.githubApi.issues.create(props);
   }
 
